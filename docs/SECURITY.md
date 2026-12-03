@@ -2,24 +2,28 @@
 
 ## Threat model
 
-`io.github.trysac:strangler-refactor-plan` is a pure library without I/O. The main risks are:
+`io.github.trysac:strangler-refactor-plan` reads files and writes text. It never compiles, executes or imports the code it analyses, and it makes no network calls and reads no environment variables.
 
-- **Supply chain**: a compromised dependency, Maven plugin or CI action. Mitigation: standard
-  library only, every plugin and dependency pinned to an exact version in `pom.xml`, OSV-Scanner
-  over every artifact Maven resolves and over `pom.xml` in the gates, Dependabot weekly updates,
-  actions pinned by commit SHA, minimal workflow permissions.
-- **Leaked secrets**: tokens committed by mistake. Mitigation: `gitleaks` runs in the local gates
-  and in CI; `.env` files are git-ignored.
-- **Insecure code**: command injection, unsafe deserialization, disabled TLS verification.
-  Mitigation: Error Prone and javac `-Xlint:all` with warnings as errors, and the factory's Semgrep
-  rules (`.semgrep/factory-rules.yml`, `nosemgrep` ignored); fix the code instead of silencing it.
-- **Untrusted input**: callers may pass hostile strings. Mitigation: validate input and throw
-  explicit, documented exceptions; never deserialize untrusted bytes with `ObjectInputStream`;
-  never start a shell with untrusted data.
+### Defended
+
+- **Code execution from inputs**: the analysed Java and Markdown are only matched against regular expressions as text.
+- **Oversized input**: files over 2,000,000 bytes are skipped with a note on standard error.
+- **Unbounded traversal**: directory walks stop at depth 64, read at most 5000 files, and skip `.git`, `target` and `node_modules`.
+- **Symbolic links in directory walks**: entries are checked with NOFOLLOW_LINKS, so symbolic links found while walking a directory are not read.
+- **Output injection in JSON**: quotes, backslashes and control characters are escaped.
+- **Long names in messages**: file names and paths are clipped in error and plan messages.
+- **Non-determinism**: output is sorted, so repeated runs on the same input are identical.
+
+### Not defended
+
+- **Markdown injection**: file names and messages are written to the Markdown report without escaping, so a crafted file name can alter the report layout.
+- **Symbolic links given as the root path**: a single file argument is read through the link target.
+- **Truncation**: beyond 5000 files and the top 20 coupling rows, results are silently omitted.
+- **Parsing accuracy**: the scanner is text-based; it can miss or misreport constructs, so findings are not a security audit and do not prove the absence of problems.
+- **Supply chain**: the build and test dependencies (JUnit, jqwik) are not audited by this project.
 
 ## Publishing
 
-Releases are git tags; publishing to Maven Central needs a namespace account and a signing key,
-which are never stored in the repository.
+Releases are git tags; publishing to Maven Central needs a namespace account and a signing key, which are never stored in the repository.
 
 To report a vulnerability, see [SECURITY.md](../SECURITY.md).

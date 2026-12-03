@@ -3,32 +3,26 @@
 ## Running
 
 ```sh
-mvn test                  # JUnit 5 and jqwik tests, with a JaCoCo report in target/site/jacoco/
-java scripts/Check.java   # every gate, as CI and the factory run it
+mvn test
 ```
+
+Run from the repository root: `AcceptanceLiteralsTest` reads `README.md` and the skill files by relative path.
 
 ## Policy
 
-- Line coverage of the library (measured by JaCoCo) must stay at or above 80 %; the gate fails
-  below it.
-- Tests exercise the public API. They assert every observable effect: returned values, thrown
-  exceptions (`assertThrows`) and their messages.
-- Property tests (jqwik `@Property`) state invariants such as idempotence or round trips.
-- Each bug fix starts with a failing test that reproduces it.
-- Tests are deterministic: no network, no wall clock, no dependence on test order.
+- Tests exercise the public API (`Cli.run`, `Text.normalize`) and the scanner through the CLI.
+- Every rule has a positive case (a finding is reported) and a negative case (no finding) in `CliTest`.
+- Tests build their fixtures inline in temporary directories (`@TempDir`); no fixture files are kept in the repository.
+- Property tests check idempotence and the absence of surrounding whitespace in `Text.normalize`.
 
-## Tiers
+## Test files
 
-- Local tier (every gate run, coverage measured here): unit and property tests, plus conformance
-  on small fixtures kept in the repository.
-- CI tier: conformance that needs an external tool or a download. Tag the test class or method
-  with `@Tag("conformance")`; Surefire excludes the tag unless `scripts/Check.java` runs with
-  `FABRICA_CI=1`, while the lint gate always compiles it. The CI `conformance` job sets
-  `FABRICA_CI=1` and runs the full suite. Tools are installed by the optional
-  `ci/conformance-setup.sh` (bash, CI only; verify every download against a pinned SHA-256), and
-  tests skip cleanly (`Assumptions.assumeTrue`) when their tool is missing.
+- `CliTest`: end-to-end runs of `Cli.run`. Covers R01 (large class), R02 (fan-in without interface), R03 (foreign table, including text blocks and shared schemas), R04 (static singletons), R05 and R06 (plan steps), JSON escaping, Markdown output, byte-identical repeated runs, `--target`, single-file input, ignored directories, the 2,000,000-byte limit, usage errors (exit 2) and `--help`.
+- `MaskTest`: comment and literal masking in the three modes, unterminated constructs and escapes.
+- `TextTest`: trimming, lower-casing, blank input and null input.
+- `TextPropertiesTest`: jqwik properties of `Text.normalize`.
+- `AcceptanceLiteralsTest`: the skill frontmatter, the README section headings and the 70-line limit, the existence of the docs files, and that the Lite skill does not reference the private pack.
 
-## Layout
+## Coverage
 
-Tests live in `src/test/java/` in the library's package, one `*Test.java` class per area.
-Fixtures and golden files go in `src/test/resources/fixtures/`.
+No coverage tool or threshold is configured in the reviewed code.
