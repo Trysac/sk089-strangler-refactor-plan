@@ -1,6 +1,8 @@
 ---
 name: strangler-refactor-plan
 description: "Break a large legacy refactor into small verifiable steps using the strangler pattern: seams, facades, parallel runs and rollback points. Reads Java sources to rank coupling. Use when planning a large legacy refactor or splitting a giant class."
+metadata:
+  version: "1.0.0"
 ---
 
 # Strangler refactor plan (Lite)
@@ -12,6 +14,14 @@ description: "Break a large legacy refactor into small verifiable steps using th
 - A gradual migration to another layer or service is needed.
 
 Only use it on the user's own code. It plans; it never changes code or picks the target architecture.
+
+## When NOT to use
+
+- Code without tests: pin behaviour first with characterization-tests.
+- Non-Java codebases: the coupling ranking reads Java sources.
+- Framework upgrades with a known path: use spring-boot-2to3-migration or java21-modernize.
+- Small local refactors: the strangler plan pays off on large rewrites, not single methods.
+- Executing the refactor: the skill plans steps and rollback points; it does not rewrite code.
 
 ## Agent flow
 
